@@ -1,8 +1,8 @@
-import { useState } from 'react';
-import styles from './Searchbar.module.css';
+import { useState } from "react";
+import styles from "./Searchbar.module.css";
 
 // eslint-disable-next-line react/prop-types
-function Searchbar({ onSearch, defaultValue = '' }) {
+function Searchbar({ onSearch, defaultValue = "" }) {
   const [query, setQuery] = useState(defaultValue);
 
   function handleSubmit(e) {

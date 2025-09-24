@@ -23,9 +23,18 @@ export function getMoviesDetails(movieId) {
 }
 
 export function getMoviesCast(movieId) {
-  return axios.get(`movie/${movieId}/credits`).then((res) => res.data.cast);
+  return axios.get(`/movie/${movieId}/credits`).then((res) => res.data.cast);
 }
 
 export function getMoviesReviews(movieId) {
-  return axios.get(`movie/${movieId}/reviews`).then((res) => res.data.results);
+  return axios.get(`/movie/${movieId}/reviews`).then((res) => res.data.results);
+}
+
+export function getMovieVideos(movieId) {
+  return axios.get(`/movie/${movieId}/videos`).then((res) => {
+    const videos = res.data.results;
+    return videos.filter(
+      (video) => video.type === "Trailer" && video.site === "YouTube"
+    );
+  });
 }

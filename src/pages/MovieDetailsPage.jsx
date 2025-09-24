@@ -1,53 +1,267 @@
-import { useParams, Link, Outlet, useNavigate } from "react-router-dom";
+import {
+  useParams,
+  Link,
+  Outlet,
+  useNavigate,
+  useLocation,
+} from "react-router-dom";
 import { useState, useEffect } from "react";
+import { Helmet } from "react-helmet";
 import { getMoviesDetails } from "../services/moviesService";
 import { Oval } from "react-loader-spinner";
+import FavoriteButton from "../components/FavoriteButton";
+import styles from "./MovieDetailsPage.module.css";
+import TrailerPlayer from "../components/TrailerPlayer";
 
 function MovieDetailsPage() {
   const { movieId } = useParams();
+  const navigate = useNavigate();
+  const location = useLocation();
 
   const [movie, setMovie] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     setIsLoading(true);
+    setError(null);
 
     getMoviesDetails(movieId)
       .then((res) => setMovie(res))
+      .catch((err) => {
+        console.error("Failed to fetch movie details:", err);
+        setError(
+          "Не вдалося завантажити інформацію про фільм. Спробуйте пізніше."
+        );
+      })
       .finally(() => setIsLoading(false));
   }, [movieId]);
 
-  const navigate = useNavigate();
+  // Функція для отримання URL постера
+  const getPosterUrl = (posterPath) => {
+    if (!posterPath) return null;
+    return `https://image.tmdb.org/t/p/w500${posterPath}`;
+  };
+
+  // Функція для форматування часу
+  const formatRuntime = (minutes) => {
+    if (!minutes) return "Невідомо";
+    const hours = Math.floor(minutes / 60);
+    const mins = minutes % 60;
+    return hours > 0 ? `${hours}г ${mins}хв` : `${mins}хв`;
+  };
+
+  // Функція для форматування рейтингу
+  const formatRating = (rating) => {
+    if (!rating) return "N/A";
+    return Math.round(rating * 10) / 10;
+  };
+
+  // Функція для форматування дати
+  const formatDate = (dateString) => {
+    if (!dateString) return "Невідомо";
+    return new Date(dateString).toLocaleDateString("uk-UA", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
+  };
+
+  // Перевірка активної вкладки
+  const isTabActive = (tabPath) => {
+    return location.pathname.includes(tabPath);
+  };
 
   return (
-    <div>
-      {isLoading && <Oval color="blue" secondaryColor="#242424" />}
-      {movie && (
-        <div>
-          <button style={{ display: "block" }} onClick={() => navigate(-1)}>
-            Go back
-          </button>
-          <img
-            src={"https://image.tmdb.org/t/p/w300/" + `${movie.poster_path}`}
-            alt=""
+    <div className={styles.movieDetailsPage}>
+      <Helmet>
+        <title>
+          {movie ? `${movie.title} | MovieRate` : "Завантаження... | MovieRate"}
+        </title>
+        {movie && (
+          <meta
+            name="description"
+            content={
+              movie.overview || `Детальна інформація про фільм "${movie.title}"`
+            }
           />
-          <h1>{movie.title}</h1>
-          <h2>Overview</h2>
-          <p>{movie.overview}</p>
-          <hr />
-          <h2>Genres</h2>
-          {movie.genres.map((genre) => (
-            <span style={{ marginLeft: "20px" }} key={genre}>
-              {genre.name}
-            </span>
-          ))}
-        </div>
-      )}
-      <Link style={{ marginRight: "20px" }} to="cast">
-        Cast
-      </Link>
-      <Link to="reviews">Reviews</Link>
-      <Outlet />
+        )}
+      </Helmet>
+
+      <div className={styles.container}>
+        {/* Back Button */}
+        <button className={styles.backButton} onClick={() => navigate(-1)}>
+          <span className={styles.backIcon}>←</span>
+          Назад
+        </button>
+
+        {/* Loading State */}
+        {isLoading && (
+          <div className={styles.loadingContainer}>
+            <Oval
+              color="#4ecdc4"
+              secondaryColor="rgba(255, 255, 255, 0.3)"
+              height={60}
+              width={60}
+            />
+          </div>
+        )}
+
+        {/* Error State */}
+        {error && (
+          <div className={styles.errorContainer}>
+            <h2 className={styles.errorTitle}>Упс! Щось пішло не так</h2>
+            <p className={styles.errorMessage}>{error}</p>
+            <button className={styles.backButton} onClick={() => navigate(-1)}>
+              <span className={styles.backIcon}>←</span>
+              Повернутися назад
+            </button>
+          </div>
+        )}
+
+        {/* Movie Content */}
+        {movie && !isLoading && !error && (
+          <>
+            <div className={styles.movieContent}>
+              <div className={styles.movieHeader}>
+                {/* Poster */}
+                <div className={styles.posterContainer}>
+                  {getPosterUrl(movie.poster_path) ? (
+                    <img
+                      src={getPosterUrl(movie.poster_path)}
+                      alt={`Постер фільму "${movie.title}"`}
+                      className={styles.moviePoster}
+                    />
+                  ) : (
+                    <div className={styles.posterPlaceholder}>
+                      🎬
+                      <br />
+                      Постер
+                      <br />
+                      недоступний
+                    </div>
+                  )}
+                </div>
+
+                {/* Movie Info */}
+                <div className={styles.movieInfo}>
+                  <h1 className={styles.movieTitle}>{movie.title}</h1>
+
+                  {/* Meta Information */}
+                  <div className={styles.movieMeta}>
+                    <div className={styles.metaItem}>
+                      <span>⭐</span>
+                      <span className={styles.rating}>
+                        {formatRating(movie.vote_average)}
+                      </span>
+                    </div>
+
+                    {movie.runtime && (
+                      <div className={styles.metaItem}>
+                        <span>⏱️</span>
+                        <span className={styles.runtime}>
+                          {formatRuntime(movie.runtime)}
+                        </span>
+                      </div>
+                    )}
+
+                    {movie.release_date && (
+                      <div className={styles.metaItem}>
+                        <span>📅</span>
+                        <span className={styles.releaseDate}>
+                          {formatDate(movie.release_date)}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Overview */}
+                  {movie.overview && (
+                    <div className={styles.overviewSection}>
+                      <h2 className={styles.sectionTitle}>Опис</h2>
+                      <p className={styles.overview}>{movie.overview}</p>
+                    </div>
+                  )}
+
+                  <TrailerPlayer movieId={movieId} movieTitle={movie.title} />
+
+                  {/* Genres */}
+                  {movie.genres && movie.genres.length > 0 && (
+                    <div className={styles.genresSection}>
+                      <h3 className={styles.sectionTitle}>Жанри</h3>
+                      <ul className={styles.genresList}>
+                        {movie.genres.map((genre) => (
+                          <li key={genre.id} className={styles.genreTag}>
+                            {genre.name}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {/* Additional Info Cards */}
+                  <div className={styles.infoCards}>
+                    {typeof movie.budget === "number" && movie.budget > 0 && (
+                      <div className={styles.infoCard}>
+                        <h4>Бюджет</h4>
+                        <p>${movie.budget.toLocaleString()}</p>
+                      </div>
+                    )}
+
+                    {typeof movie.revenue === "number" && movie.revenue > 0 && (
+                      <div className={styles.infoCard}>
+                        <h4>Касові збори</h4>
+                        <p>${movie.revenue.toLocaleString()}</p>
+                      </div>
+                    )}
+
+                    {movie.vote_count > 0 && (
+                      <div className={styles.infoCard}>
+                        <h4>Кількість голосів</h4>
+                        <p>{movie.vote_count.toLocaleString()}</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Favorite Button */}
+            <div className={styles.actionSection}>
+              <FavoriteButton
+                movie={movie}
+                className={styles.favoriteButtonWrapper}
+              />
+            </div>
+
+            {/* Navigation Tabs */}
+            <nav className={styles.navigationTabs}>
+              <Link
+                to="cast"
+                className={`${styles.tabLink} ${
+                  isTabActive("cast") ? styles.active : ""
+                }`}
+              >
+                <span className={styles.tabIcon}>👥</span>
+                Акторський склад
+              </Link>
+
+              <Link
+                to="reviews"
+                className={`${styles.tabLink} ${
+                  isTabActive("reviews") ? styles.active : ""
+                }`}
+              >
+                <span className={styles.tabIcon}>💬</span>
+                Відгуки
+              </Link>
+            </nav>
+
+            {/* Nested Routes Content */}
+            <Outlet />
+          </>
+        )}
+      </div>
     </div>
   );
 }
