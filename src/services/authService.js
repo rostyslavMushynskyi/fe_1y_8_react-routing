@@ -163,21 +163,17 @@ export async function completeAuth() {
       throw new Error("No request token found");
     }
 
-    // Створюємо session
     const sessionData = await createSession(requestToken);
 
     if (!sessionData.success) {
       throw new Error("Failed to create session");
     }
 
-    // Зберігаємо session ID
     authStorage.setSessionId(sessionData.sessionId);
 
-    // Отримуємо дані користувача
     const userData = await getAccountDetails(sessionData.sessionId);
     authStorage.setUserData(userData);
 
-    // Очищаємо тимчасовий token
     authStorage.removeRequestToken();
 
     return {
@@ -187,7 +183,6 @@ export async function completeAuth() {
     };
   } catch (error) {
     console.error("Auth completion failed:", error);
-    // Очищаємо всі дані у випадку помилки
     authStorage.clearAll();
     return {
       success: false,
@@ -196,23 +191,19 @@ export async function completeAuth() {
   }
 }
 
-// Logout користувача
 export async function logout() {
   try {
     const sessionId = authStorage.getSessionId();
 
     if (sessionId) {
-      // Видаляємо сесію на сервері
       await deleteSession(sessionId);
     }
 
-    // Очищаємо локальні дані
     authStorage.clearAll();
 
     return { success: true };
   } catch (error) {
     console.error("Logout failed:", error);
-    // Навіть у випадку помилки очищаємо локальні дані
     authStorage.clearAll();
     return { success: false, error: error.message };
   }

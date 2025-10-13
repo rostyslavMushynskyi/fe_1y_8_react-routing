@@ -1,6 +1,7 @@
 import { useAuth } from "../contexts/AuthContext";
 import styles from "./Navbar.module.css";
 import NavbarLink from "./NavbarLink";
+import Logo from "./Logo";
 
 function Navbar() {
   const { isAuthenticated, user, loading } = useAuth();
@@ -8,9 +9,15 @@ function Navbar() {
   return (
     <nav className={styles.navbar}>
       <div className={styles.leftSection}>
-        <NavbarLink to="/">Головна</NavbarLink>
-        <NavbarLink to="/movies">Фільми</NavbarLink>
-        {isAuthenticated && <NavbarLink to="/favorites">Улюблені</NavbarLink>}
+        <Logo size="medium" />
+        <div className={styles.navigationLinks}>
+          <NavbarLink to="/">Головна</NavbarLink>
+          <NavbarLink to="/movies">Фільми</NavbarLink>
+          {isAuthenticated && <NavbarLink to="/favorites">Улюблені</NavbarLink>}
+          {isAuthenticated && (
+            <NavbarLink to="/my-ratings">Мої оцінки</NavbarLink>
+          )}
+        </div>
       </div>
 
       <div className={styles.rightSection}>

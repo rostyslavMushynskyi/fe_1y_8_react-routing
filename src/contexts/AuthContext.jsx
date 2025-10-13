@@ -6,12 +6,14 @@ import {
   getAccountDetails,
   logout as logoutService,
 } from "../services/authService";
-import { clearFavoritesData } from "../services/favoritesService";
+import {
+  clearFavoritesData,
+  getFavorites,
+  setFavoritesCount,
+} from "../services/favoritesService";
 
-// Створюємо контекст
 const AuthContext = createContext();
 
-// Початковий стан авторизації
 const initialState = {
   isAuthenticated: false,
   user: null,
@@ -20,7 +22,6 @@ const initialState = {
   error: null,
 };
 
-// Типи дій для reducer
 const AUTH_ACTIONS = {
   SET_LOADING: "SET_LOADING",
   LOGIN_SUCCESS: "LOGIN_SUCCESS",
@@ -30,7 +31,6 @@ const AUTH_ACTIONS = {
   UPDATE_USER: "UPDATE_USER",
 };
 
-// Reducer для управління станом авторизації
 function authReducer(state, action) {
   switch (action.type) {
     case AUTH_ACTIONS.SET_LOADING:
@@ -87,27 +87,22 @@ function authReducer(state, action) {
   }
 }
 
-// Provider компонент
 export function AuthProvider({ children }) {
   const [state, dispatch] = useReducer(authReducer, initialState);
 
-  // Ініціалізація - перевірка збереженої сесії при завантаженні
   useEffect(() => {
     initializeAuth();
   }, []);
 
-  // Функція ініціалізації авторизації
   const initializeAuth = async () => {
     dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: true });
 
     try {
-      // Перевіряємо, чи є збережена сесія
       if (isAuthenticated()) {
         const sessionId = authStorage.getSessionId();
         const userData = authStorage.getUserData();
 
         if (sessionId && userData) {
-          // Якщо дані є в localStorage, використовуємо їх
           dispatch({
             type: AUTH_ACTIONS.LOGIN_SUCCESS,
             payload: {
@@ -115,8 +110,17 @@ export function AuthProvider({ children }) {
               user: userData,
             },
           });
+
+          // Оновлюємо кількість улюблених фільмів при ініціалізації
+          try {
+            const favoritesResult = await getFavorites(1);
+            const favoritesCount = favoritesResult?.totalCount || 0;
+            setFavoritesCount(favoritesCount);
+          } catch (favError) {
+            console.error("Failed to fetch favorites after init:", favError);
+            setFavoritesCount(0);
+          }
         } else if (sessionId) {
-          // Якщо є тільки sessionId, отримуємо дані користувача з API
           try {
             const userData = await getAccountDetails(sessionId);
             authStorage.setUserData(userData);
@@ -128,15 +132,26 @@ export function AuthProvider({ children }) {
                 user: userData,
               },
             });
+
+            // Оновлюємо кількість улюблених фільмів після валідації сесії
+            try {
+              const favoritesResult = await getFavorites(1);
+              const favoritesCount = favoritesResult?.totalCount || 0;
+              setFavoritesCount(favoritesCount);
+            } catch (favError) {
+              console.error(
+                "Failed to fetch favorites after session validation:",
+                favError
+              );
+              setFavoritesCount(0);
+            }
           } catch (error) {
-            // Якщо сесія не валідна, очищаємо дані
             console.error("Session validation failed:", error);
             authStorage.clearAll();
             dispatch({ type: AUTH_ACTIONS.LOGOUT });
           }
         }
       } else {
-        // Користувач не авторизований
         dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: false });
       }
     } catch (error) {
@@ -148,19 +163,16 @@ export function AuthProvider({ children }) {
     }
   };
 
-  // Функція входу (викликається після успішної авторизації через TMDb)
   const login = async (sessionId, userData = null) => {
     dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: true });
 
     try {
       let user = userData;
 
-      // Якщо дані користувача не передані, отримуємо їх
       if (!user) {
         user = await getAccountDetails(sessionId);
       }
 
-      // Зберігаємо дані в localStorage
       authStorage.setSessionId(sessionId);
       authStorage.setUserData(user);
 
@@ -171,6 +183,16 @@ export function AuthProvider({ children }) {
           user,
         },
       });
+
+      // Оновлюємо кількість улюблених фільмів після логіну
+      try {
+        const favoritesResult = await getFavorites(1);
+        const favoritesCount = favoritesResult?.totalCount || 0;
+        setFavoritesCount(favoritesCount);
+      } catch (favError) {
+        console.error("Failed to fetch favorites after login:", favError);
+        setFavoritesCount(0);
+      }
 
       return { success: true };
     } catch (error) {
@@ -200,45 +222,35 @@ export function AuthProvider({ children }) {
     }
   };
 
-  // Функція оновлення даних користувача
   const updateUser = (userData) => {
     dispatch({
       type: AUTH_ACTIONS.UPDATE_USER,
       payload: userData,
     });
 
-    // Оновлюємо дані в localStorage
     const currentUser = authStorage.getUserData();
     const updatedUser = { ...currentUser, ...userData };
     authStorage.setUserData(updatedUser);
   };
 
-  // Функція очищення помилок
   const clearError = () => {
     dispatch({ type: AUTH_ACTIONS.CLEAR_ERROR });
   };
 
-  // Функція перевірки авторизації (синхронна)
   const checkAuth = () => {
     return state.isAuthenticated && !!state.sessionId;
   };
 
-  // Функція отримання поточного користувача
   const getCurrentUser = () => {
     return state.user;
   };
 
-  // Функція отримання session ID
   const getSessionId = () => {
     return state.sessionId;
   };
 
-  // Значення контексту
   const contextValue = {
-    // Стан
     ...state,
-
-    // Функції
     login,
     logout,
     updateUser,
@@ -258,7 +270,6 @@ AuthProvider.propTypes = {
   children: PropTypes.node.isRequired,
 };
 
-// Хук для використання контексту авторизації
 export function useAuth() {
   const context = useContext(AuthContext);
 
@@ -269,5 +280,4 @@ export function useAuth() {
   return context;
 }
 
-// Експортуємо типи дій для використання в тестах або інших компонентах
 export { AUTH_ACTIONS };

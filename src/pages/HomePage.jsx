@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { Helmet } from "react-helmet";
+import { Helmet } from "react-helmet-async";
 import { getTrendingService } from "../services/trendingService";
 import { Oval } from "react-loader-spinner";
 import FavoriteButton from "../components/FavoriteButton";
@@ -112,13 +112,7 @@ function HomePage() {
                         />
                       ) : (
                         <div className={styles.posterPlaceholder}>
-                          <span>
-                            🎬
-                            <br />
-                            Постер
-                            <br />
-                            недоступний
-                          </span>
+                          <span>Постер недоступний</span>
                         </div>
                       )}
 
@@ -131,6 +125,13 @@ function HomePage() {
                       </div>
                     </div>
 
+                    {/* Rating Badge */}
+                    {movie.vote_average > 0 && (
+                      <div className={styles.movieRatingBadge}>
+                        {formatRating(movie.vote_average)}
+                      </div>
+                    )}
+
                     <div className={styles.movieInfo}>
                       <h3 className={styles.movieTitle}>{movie.title}</h3>
 
@@ -138,11 +139,6 @@ function HomePage() {
                         <span className={styles.releaseYear}>
                           {getYear(movie.release_date)}
                         </span>
-
-                        <div className={styles.rating}>
-                          <span className={styles.star}>⭐</span>
-                          <span>{formatRating(movie.vote_average)}</span>
-                        </div>
                       </div>
 
                       {movie.overview && (

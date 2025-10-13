@@ -1,23 +1,76 @@
-import { useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { Helmet } from "react-helmet";
+import { useEffect, useState } from "react";
+import { useNavigate, Link } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
 import { Oval } from "react-loader-spinner";
 import { useAuth } from "../contexts/AuthContext";
-import { getFavoritesCount } from "../services/favoritesService";
+import {
+  getFavoritesCount,
+  getFavorites,
+  setFavoritesCount,
+} from "../services/favoritesService";
+import { getRatingsStats } from "../services/ratingService";
 import styles from "./ProfilePage.module.css";
 
 function ProfilePage() {
   const { isAuthenticated, user, loading, logout } = useAuth();
   const navigate = useNavigate();
+  // Ініціалізуємо значенням з localStorage для уникнення "мигання"
+  const [actualFavoritesCount, setActualFavoritesCount] = useState(() => {
+    return isAuthenticated ? getFavoritesCount() : 0;
+  });
+  const [isLoadingFavorites, setIsLoadingFavorites] = useState(false);
 
-  // Перенаправляємо неавторизованих користувачів
+  // Стан для статистики рейтингів
+  const [ratingsStats, setRatingsStats] = useState(() => {
+    return getRatingsStats();
+  });
+
   useEffect(() => {
     if (!loading && !isAuthenticated) {
       navigate("/login", { replace: true });
     }
   }, [isAuthenticated, loading, navigate]);
 
-  // Обробка виходу
+  useEffect(() => {
+    if (isAuthenticated && user) {
+      const fetchFavoritesCount = async () => {
+        setIsLoadingFavorites(true);
+        try {
+          // Отримуємо актуальні дані з API
+          const favoritesResult = await getFavorites(1);
+          const actualCount = favoritesResult?.totalCount || 0;
+
+          console.log("ProfilePage: Favorites data:", {
+            favoritesResult,
+            actualCount,
+            totalCount: favoritesResult?.totalCount,
+            resultsLength: favoritesResult?.results?.length,
+          });
+
+          // Плавне оновлення лічільника
+          setActualFavoritesCount(actualCount);
+
+          // Також оновлюємо localStorage для синхронізації
+          setFavoritesCount(actualCount);
+
+          // Оновлюємо статистику рейтингів
+          setRatingsStats(getRatingsStats());
+        } catch (error) {
+          console.error("Failed to fetch favorites count:", error);
+          // Якщо API недоступне, залишаємо поточне значення
+          // (воно вже завантажено з localStorage)
+        } finally {
+          setIsLoadingFavorites(false);
+        }
+      };
+
+      fetchFavoritesCount();
+    } else {
+      // Скидаємо лічильник при виході з акаунту
+      setActualFavoritesCount(0);
+    }
+  }, [isAuthenticated, user]);
+
   const handleLogout = async () => {
     try {
       await logout();
@@ -27,7 +80,6 @@ function ProfilePage() {
     }
   };
 
-  // Показуємо завантаження
   if (loading) {
     return (
       <div className={styles.loading}>
@@ -37,7 +89,6 @@ function ProfilePage() {
     );
   }
 
-  // Якщо користувач не авторизований, показуємо пусту сторінку
   if (!isAuthenticated || !user) {
     return null;
   }
@@ -73,24 +124,36 @@ function ProfilePage() {
 
         <div className={styles.stats}>
           <div className={styles.statItem}>
-            <span className={styles.statNumber}>
-              {getFavoritesCount() || user.total_favorite_movies || 0}
+            <span
+              className={`${styles.statNumber} ${
+                isLoadingFavorites ? styles.loading : ""
+              }`}
+            >
+              {isLoadingFavorites ? (
+                <span className={styles.loadingDots}>⟳</span>
+              ) : (
+                <span key={actualFavoritesCount} className={styles.countNumber}>
+                  {actualFavoritesCount}
+                </span>
+              )}
             </span>
             <span className={styles.statLabel}>Обрані фільми</span>
           </div>
 
-          <div className={styles.statItem}>
-            <span className={styles.statNumber}>
-              {user.total_rated_movies || 0}
-            </span>
-            <span className={styles.statLabel}>Оцінені фільми</span>
-          </div>
+          <Link to="/my-ratings" className={styles.statItemLink}>
+            <div className={styles.statItem}>
+              <span className={styles.statNumber}>
+                {ratingsStats.totalRated}
+              </span>
+              <span className={styles.statLabel}>Оцінені фільми</span>
+            </div>
+          </Link>
 
           <div className={styles.statItem}>
             <span className={styles.statNumber}>
-              {user.total_movie_watchlist || 0}
+              {ratingsStats.totalRated > 0 ? ratingsStats.averageRating : "-"}
             </span>
-            <span className={styles.statLabel}>До перегляду</span>
+            <span className={styles.statLabel}>Середня оцінка</span>
           </div>
         </div>
 
@@ -114,6 +177,11 @@ function ProfilePage() {
         </div>
 
         <div className={styles.actions}>
+          <Link to="/my-ratings" className={styles.ratingsButton}>
+            <span className={styles.ratingsIcon}>⭐</span>
+            Переглянути всі оцінки
+          </Link>
+
           <button className={styles.logoutButton} onClick={handleLogout}>
             <span className={styles.logoutIcon}>🚪</span>
             Вийти з аккаунту

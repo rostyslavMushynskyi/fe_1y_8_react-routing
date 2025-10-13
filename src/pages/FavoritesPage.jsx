@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
-import { Helmet } from "react-helmet";
+import { Helmet } from "react-helmet-async";
 import { Oval } from "react-loader-spinner";
 import { useAuth } from "../contexts/AuthContext";
 import { getFavorites } from "../services/favoritesService";

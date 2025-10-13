@@ -8,6 +8,7 @@ export function getTrendingService(page) {
         order: "desc",
         page: page,
         limit: 8,
+        include_adult: false, // Виключаємо дорослий контент
       },
     })
     .then((res) => res.data);

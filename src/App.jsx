@@ -11,6 +11,8 @@ import CastPage from "./pages/CastPage";
 import LoginPage from "./pages/LoginPage";
 import ProfilePage from "./pages/ProfilePage";
 import FavoritesPage from "./pages/FavoritesPage";
+import MyRatingsPage from "./pages/MyRatingsPage";
+import AuthorPage from "./pages/AuthorPage";
 
 function App() {
   return (
@@ -20,8 +22,10 @@ function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/movies" element={<MoviesPage />} />
           <Route path="/favorites" element={<FavoritesPage />} />
+          <Route path="/my-ratings" element={<MyRatingsPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/author" element={<AuthorPage />} />
           <Route path="/movie/:movieId" element={<MovieDetailsPage />}>
             <Route path="reviews" element={<ReviewsPage />} />
             <Route path="cast" element={<CastPage />} />

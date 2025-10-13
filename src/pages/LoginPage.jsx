@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Helmet } from "react-helmet";
+import { Helmet } from "react-helmet-async";
 import { Oval } from "react-loader-spinner";
 import { useAuth } from "../contexts/AuthContext";
 import { initiateAuth, completeAuth } from "../services/authService";
@@ -13,7 +13,6 @@ function LoginPage() {
   const navigate = useNavigate();
   const { isAuthenticated, login } = useAuth();
 
-  // Перевіряємо, чи користувач вже авторизований
   useEffect(() => {
     if (isAuthenticated) {
       navigate("/", { replace: true });

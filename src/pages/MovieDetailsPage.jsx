@@ -6,10 +6,11 @@ import {
   useLocation,
 } from "react-router-dom";
 import { useState, useEffect } from "react";
-import { Helmet } from "react-helmet";
+import { Helmet } from "react-helmet-async";
 import { getMoviesDetails } from "../services/moviesService";
 import { Oval } from "react-loader-spinner";
 import FavoriteButton from "../components/FavoriteButton";
+import UserRating from "../components/UserRating";
 import styles from "./MovieDetailsPage.module.css";
 import TrailerPlayer from "../components/TrailerPlayer";
 
@@ -36,14 +37,11 @@ function MovieDetailsPage() {
       })
       .finally(() => setIsLoading(false));
   }, [movieId]);
-
-  // Функція для отримання URL постера
   const getPosterUrl = (posterPath) => {
     if (!posterPath) return null;
     return `https://image.tmdb.org/t/p/w500${posterPath}`;
   };
 
-  // Функція для форматування часу
   const formatRuntime = (minutes) => {
     if (!minutes) return "Невідомо";
     const hours = Math.floor(minutes / 60);
@@ -51,7 +49,6 @@ function MovieDetailsPage() {
     return hours > 0 ? `${hours}г ${mins}хв` : `${mins}хв`;
   };
 
-  // Функція для форматування рейтингу
   const formatRating = (rating) => {
     if (!rating) return "N/A";
     return Math.round(rating * 10) / 10;
@@ -184,6 +181,9 @@ function MovieDetailsPage() {
                   )}
 
                   <TrailerPlayer movieId={movieId} movieTitle={movie.title} />
+
+                  {/* User Rating */}
+                  <UserRating movieId={movieId} movieTitle={movie.title} />
 
                   {/* Genres */}
                   {movie.genres && movie.genres.length > 0 && (
